@@ -12,6 +12,7 @@ import { setupMotion } from './design/motion'
 import { go } from './nav'
 import { AuthContext, useAuthState } from './auth'
 import { getNetLog, onNetLog, statusLine } from './api'
+import { startTranslator, stopTranslator, t } from './i18n/translator'
 
 const parseHash = () => {
   const [id, variant] = window.location.hash.replace(/^#\/?/, '').split('/')
@@ -81,6 +82,9 @@ export default function App() {
   const [motion, setMotion] = useState(() => initial('motion', 'sketch-motion', 'system'))
   const [role, setRole] = useState(() => initial('role', 'web-role', 'guest'))         // «Смотреть как» в веб-версии
   const [dockOpen, setDockOpen] = useState(true)
+  // Язык интерфейса. Основной ВСЕГДА английский: каждое новое открытие начинается с EN.
+  // Выбор помним только в текущей вкладке (sessionStorage); ?lang=ru открывает сразу русский.
+  const [lang, setLang] = useState(() => (params.get('lang') || sessionStorage.getItem('eh-lang') || 'en') === 'ru' ? 'ru' : 'en')
   const [filter, setFilter] = useState('')
   const deviceRef = useRef(null)
 
@@ -110,6 +114,10 @@ export default function App() {
   useEffect(() => localStorage.setItem('sketch-theme', theme), [theme])
   useEffect(() => localStorage.setItem('sketch-motion', motion), [motion])
   useEffect(() => localStorage.setItem('web-role', role), [role])
+  useEffect(() => sessionStorage.setItem('eh-lang', lang), [lang])
+
+  // Переводчик следит за страницей и подменяет тексты. useLayoutEffect — чтобы русский не мелькнул до первой отрисовки.
+  useLayoutEffect(() => { startTranslator(lang); return stopTranslator }, [lang])
 
   // Клавиша D — быстро включить/выключить дизайн (кроме случаев, когда печатаешь в поле)
   useEffect(() => {
@@ -136,9 +144,9 @@ export default function App() {
   const visible = SCREENS.filter(s => !q || (s.title + ' ' + s.id + ' ' + (s.api || []).join(' ')).toLowerCase().includes(q))
 
   useEffect(() => {
-    document.title = web ? `${screen.title} — Event Hub` : `${screen.title} — Event Hub Sketch`
+    document.title = `${t(screen.title)} — ${web ? 'Event Hub' : 'Event Hub Sketch'}`
     deviceRef.current?.querySelector('.screen')?.scrollTo(0, 0)
-  }, [screen, variant, web])
+  }, [screen, variant, web, lang])
 
   // Слой движения (появление, каскад, подсветка, наклон) — только при включённом дизайне.
   // useLayoutEffect: атрибуты появления ставятся ДО первой отрисовки, поэтому блоки не мигают.
@@ -163,6 +171,13 @@ export default function App() {
       {designOn ? 'Дизайн' : 'Скетч'}
     </button>
   )
+  // Переключатель языка EN | RU. Английский — основной.
+  const langSwitch = (
+    <div className="devsw" role="group" aria-label="Language">
+      <button aria-pressed={lang === 'en'} onClick={() => setLang('en')} title="English">EN</button>
+      <button aria-pressed={lang === 'ru'} onClick={() => setLang('ru')} title="Русский">RU</button>
+    </div>
+  )
   const themeButtons = designOn && (
     <div className="devsw" role="group" aria-label="Тема">
       {[['dark', '☾ Тёмная'], ['light', '☀ Светлая'], ['system', '◐ Как в системе']].map(([v, l]) => (
@@ -186,6 +201,7 @@ export default function App() {
           {dockOpen && (
             <div className="web-dock__body">
               <div className="web-dock__title">ВЕБ-ВЕРСИЯ</div>
+              {langSwitch}
               {designToggle}
               {themeButtons}
               <div className={'web-dock__api ' + (auth.apiUp ? 'up' : auth.apiUp === false ? 'down' : '')}>
@@ -280,6 +296,7 @@ export default function App() {
               <button aria-pressed="true">▦ Карта скетча</button>
               <button aria-pressed="false" onClick={openWeb}>🌐 Веб-версия</button>
             </div>
+            {langSwitch}
             {designToggle}
             {themeButtons}
             {designOn && (

@@ -188,7 +188,7 @@ export function SDoor({ variant }) {
   }[variant]
   return (
     <>
-      <h1 className="page">Вход</h1>
+      <h1 className="page">Проход</h1>
       <p className="lead">Экран человека у двери. Он видит только имя и «пускаем». Статистика копится сама.</p>
       <Select label="Ивент" name="event_id" value={6} options={eventOptions} />
       <div className="cam" aria-label="Камера">камера</div>

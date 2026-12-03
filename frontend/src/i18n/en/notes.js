@@ -1,0 +1,19 @@
+// Длинные пояснения «Правило:» над экранами карты скетча и описания галереи — это подсказки для разработчика.
+export default {
+  'Базовые блоки, из которых собраны все экраны. Переключатель «Дизайн v2» сверху показывает их в сером скетче или в дизайне.':
+    'Basic building blocks all screens are made of. The “Design v2” switch at the top shows them in the grey sketch or in the design.',
+  'Каждый базовый компонент во всех состояниях: обычное, disabled, ошибка, загрузка. «Дизайн-токены» и «Движение» оживают при включённом дизайне v2.':
+    'Every basic component in all states: default, disabled, error, loading. “Design tokens” and “Motion” come alive when design v2 is on.',
+  'Роль «Преподаватель» и «Организатор» подтверждает администратор: он может принять её, выдать другую роль или отклонить заявку. Билеты на ивенты можно брать и без аккаунта.':
+    'The “Teacher” and “Organizer” roles are approved by an administrator: they can accept it, assign a different role or reject the application. You can get event tickets without an account too.',
+  'Администратор проверит заявку: подтвердит роль, выдаст другую или отклонит. Мы напишем на почту, когда всё будет готово. До решения войти нельзя, но билеты на ивенты можно брать уже сейчас.':
+    'The administrator will review the application: confirm the role, assign another one or reject it. We will email you when everything is ready. You cannot sign in until a decision is made, but you can get event tickets right now.',
+  'Преподаватель видит и правит только СВОИ ивенты (created_by). Публикует только через проверку админа: черновик → на проверке → опубликован. Админ может вернуть с комментарием. Правка опубликованного снова отправляет его на проверку.':
+    'A teacher sees and edits only THEIR OWN events (created_by). They publish only through admin review: draft → in review → published. The admin can return it with a comment. Editing a published event sends it for review again.',
+  'Гость видит все открытые ивенты сразу, без фильтров. Студент — вкладки «Все / Для студентов». Преподаватель и организатор видят свои ивенты с пометкой «★ Мой ивент» (флаг is_mine) и вкладку «Мои ивенты»; клик по своему — открыть и редактировать.':
+    'A guest sees all open events right away, without filters. A student gets the “All / For students” tabs. A teacher and an organizer see their own events marked “★ My event” (is_mine flag) and a “My events” tab; click your own to open and edit.',
+  'Человек сам выбирает роль («Кто вы?», поле requested_role): пользователь, студент, преподаватель, организатор. Админа выбрать нельзя. Преподаватель и организатор — всегда через апрув админа; «студент» с нестуденческой почтой — тоже. До решения действующая роль безопасная (гость/студент по почте), войти нельзя.':
+    'A person chooses a role themselves (“Who are you?”, requested_role field): user, student, teacher, organizer. Admin cannot be chosen. Teacher and organizer always go through admin approval; so does “student” with a non-student email. Until a decision, the effective role is the safe one (guest/student by email) and sign-in is not possible.',
+  'Аккаунты: видно, какую роль человек просит. Админ выбирает: «Принять» (дать запрошенную), сменить роль в дропдауне и «Подтвердить как …», или «Отклонить». Админ-панель проверки. Всё, что в статусе pending: новые аккаунты, посты и ивенты/занятия преподавателей и организаторов (видно тип и автора). Отклонение — с причиной: ивент возвращается автору черновиком с комментарием.':
+    'Accounts: you can see which role the person requests. The admin chooses: “Accept” (give the requested one), change the role in the dropdown and “Approve as …”, or “Reject”. Admin review panel. Everything with pending status: new accounts, posts and events/lessons of teachers and organizers (type and author are visible). Rejection comes with a reason: the event returns to the author as a draft with a comment.',
+}
