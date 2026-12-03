@@ -1,0 +1,6 @@
+// Все базовые UI-компоненты одним импортом: import { Button, TextInput, Modal } from '../ui'
+export * from './Buttons'
+export * from './Form'
+export * from './Display'
+export * from './Feedback'
+export * from './Navigation'

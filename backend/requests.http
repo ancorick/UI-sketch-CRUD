@@ -1,0 +1,251 @@
+### =====================================================================
+### Ручная проверка API. Открой в VS Code с расширением «REST Client» (humao.rest-client)
+### и нажимай «Send Request» над каждым запросом.
+### Порядок: сначала «Вход» → скопируй token из ответа в переменные ниже.
+### =====================================================================
+
+@api = http://localhost:4000/api
+@adminToken = ВСТАВЬ_ТОКЕН_АДМИНА
+@staffToken = ВСТАВЬ_ТОКЕН_ОРГАНИЗАТОРА
+@userToken  = ВСТАВЬ_ТОКЕН_СТУДЕНТА
+
+### Сервер и база живы?
+GET {{api}}/health
+
+
+### ======================= AUTH =======================
+
+### Вход админа (пароль у всех тестовых — 123456)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@picsart.academy", "password": "123456" }
+
+### Вход организатора
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "staff@picsart.academy", "password": "123456" }
+
+### Вход преподавателя
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "teacher@picsart.academy", "password": "123456" }
+
+### Преподаватель: мои ивенты (сервер отдаёт ТОЛЬКО его ивенты)
+GET {{api}}/events/manage
+Authorization: Bearer ВСТАВЬ_ТОКЕН_ПРЕПОДАВАТЕЛЯ
+
+### Преподаватель: новое занятие (сохранится черновиком, kind = lesson)
+POST {{api}}/events
+Authorization: Bearer ВСТАВЬ_ТОКЕН_ПРЕПОДАВАТЕЛЯ
+Content-Type: application/json
+
+{ "kind": "lesson", "title": "Занятие: UI-киты", "event_date": "2027-01-20", "event_time": "18:00", "place": "Академия, ауд. 5", "students_only": true, "capacity": 25 }
+
+### Преподаватель: отправить на проверку админу (подставь id) → status = pending
+POST {{api}}/events/13/publish
+Authorization: Bearer ВСТАВЬ_ТОКЕН_ПРЕПОДАВАТЕЛЯ
+
+### Вход студента
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "anna@student.am", "password": "123456" }
+
+### Pending-аккаунт не пустит (403)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "lilit@student.am", "password": "123456" }
+
+### C — Создать аккаунт (станет pending, если в настройках require_account_approval = true)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "first_name": "Ашот", "last_name": "Тестов", "email": "ashot@mail.am", "password": "123456" }
+
+
+### ======================= ME =======================
+
+### R — мой профиль
+GET {{api}}/me
+Authorization: Bearer {{userToken}}
+
+### U — изменить профиль (попробуй добавить "role": "admin" — сервер проигнорирует)
+PATCH {{api}}/me
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "phone": "+374 99 123456" }
+
+### R — мои билеты
+GET {{api}}/me/tickets
+Authorization: Bearer {{userToken}}
+
+
+### ======================= USERS (админ) =======================
+
+### R — кто ждёт подтверждения
+GET {{api}}/users?status=pending
+Authorization: Bearer {{adminToken}}
+
+### C — регистрация с выбором роли «Преподаватель» (станет pending, войти нельзя до решения админа)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "first_name": "Нарине", "last_name": "Тестова", "email": "narine@mail.am", "password": "123456", "requested_role": "teacher" }
+
+### U — «Принять»: подтвердить ту роль, что человек попросил (подставь id из списка выше)
+POST {{api}}/users/6/approve
+Authorization: Bearer {{adminToken}}
+
+### U — подтвердить под ДРУГОЙ ролью (дропдаун в модерации)
+POST {{api}}/users/10/approve
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "role": "student" }
+
+### U — отклонить
+POST {{api}}/users/6/reject
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "reason": "Не удалось подтвердить личность" }
+
+### U — сменить роль
+PATCH {{api}}/users/2
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "role": "staff" }
+
+
+### ======================= EVENTS =======================
+
+### R — публичный список (без токена видишь как гость)
+GET {{api}}/events
+
+### R — поиск
+GET {{api}}/events?q=IT&price=free&format=offline
+
+### R — все ивенты для организатора (черновики тоже)
+GET {{api}}/events/manage
+Authorization: Bearer {{staffToken}}
+
+### C — новый ивент (всегда черновик)
+POST {{api}}/events
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{
+  "title": "Вечер UX-дизайна",
+  "about": "Разбираем портфолио",
+  "event_date": "2027-02-10",
+  "event_time": "19:00",
+  "place": "Академия, зал 1",
+  "price": 0,
+  "capacity": 40,
+  "tags": "дизайн, UX",
+  "ask_phone": true
+}
+
+### U — опубликовать (подставь id)
+POST {{api}}/events/10/publish
+Authorization: Bearer {{staffToken}}
+
+### U — отменить (билеты останутся с пометкой «ивент отменён»)
+POST {{api}}/events/10/cancel
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "reason": "Перенос" }
+
+### D — удалить (получится только если никто не записался)
+DELETE {{api}}/events/7
+Authorization: Bearer {{staffToken}}
+
+
+### ======================= REGISTRATIONS =======================
+
+### C — записаться без аккаунта (ивент 3 спрашивает телефон)
+POST {{api}}/events/3/registrations
+Content-Type: application/json
+
+{ "first_name": "Гость", "last_name": "Тестов", "email": "guest@mail.am", "phone": "+374 55 000000" }
+
+### R — открыть свой билет по коду и почте
+GET {{api}}/registrations/lookup?code=EH-TEST0001&email=anna@student.am
+
+### R — участники ивента
+GET {{api}}/events/1/registrations
+Authorization: Bearer {{staffToken}}
+
+### U — сканер на входе
+POST {{api}}/check-in/scan
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "code": "EH-TEST0001", "event_id": 1 }
+
+
+### ======================= FEEDBACK =======================
+
+### C — отзыв гостя (ивент «Открытый день: осень» уже прошёл)
+POST {{api}}/feedback
+Content-Type: application/json
+
+{ "code": "EH-TEST0009", "email": "elen@mail.am", "rating": 5, "text": "Было полезно" }
+
+### R — все отзывы (только staff/admin)
+GET {{api}}/feedback
+Authorization: Bearer {{staffToken}}
+
+
+### ======================= POSTS =======================
+
+### R — лента
+GET {{api}}/posts
+
+### C — пост организатора (уйдёт на модерацию)
+POST {{api}}/posts
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "text": "Набор на весенний поток открыт!", "type": "announcement", "event_id": 1 }
+
+### R — очередь модерации
+GET {{api}}/admin/moderation
+Authorization: Bearer {{adminToken}}
+
+### U — одобрить пост (подставь id)
+POST {{api}}/posts/6/approve
+Authorization: Bearer {{adminToken}}
+
+
+### ======================= TEMPLATES / CHECKLISTS / SETTINGS =======================
+
+### R — шаблоны писем
+GET {{api}}/email-templates
+Authorization: Bearer {{staffToken}}
+
+### R — чек-листы
+GET {{api}}/checklists
+Authorization: Bearer {{staffToken}}
+
+### R — настройки
+GET {{api}}/settings
+Authorization: Bearer {{adminToken}}
+
+### U — выключить апрув аккаунтов
+PATCH {{api}}/settings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "require_account_approval": false }
+
+### R — журнал действий
+GET {{api}}/admin/audit-log?limit=20
+Authorization: Bearer {{adminToken}}

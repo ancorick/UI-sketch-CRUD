@@ -1,0 +1,24 @@
+# PostgreSQL 17 в Docker. Запуск: npm run db:up   (или: docker compose up -d)
+# Те же настройки, что в DATABASE_SETUP.md курса (postgres / root), только база называется event_hub.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: event-hub-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: event_hub
+    ports:
+      # компьютер:контейнер. Снаружи 5433, потому что 5432 часто занят
+      # (локально установленный PostgreSQL или контейнер crud-db из курса). Внутри контейнера — стандартный 5432.
+      - "5433:5432"
+    volumes:
+      - event_hub_data:/var/lib/postgresql/data   # данные переживают перезапуск контейнера
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d event_hub"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  event_hub_data:

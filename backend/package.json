@@ -1,0 +1,25 @@
+{
+  "name": "event-hub-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Event Hub — REST API (Express 5 + PostgreSQL 17)",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "start": "node --env-file=.env src/server.js",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:reset": "node --env-file=.env db/reset.js",
+    "db:psql": "docker compose exec db psql -U postgres -d event_hub"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.3"
+  }
+}
