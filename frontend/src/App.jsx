@@ -257,7 +257,13 @@ export default function App() {
         <h1>EVENT HUB · UI SKETCH</h1>
         <p className="sub">{SCREENS.length} экранов · серый скетч · mobile-first</p>
         <button type="button" className="to-web" onClick={openWeb}>🌐 Открыть веб-версию →</button>
-        <input type="search" placeholder="Найти экран или /api/…" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Найти экран" />
+        {/* Поиск по карте — в СВОЕЙ форме. Иначе менеджер паролей Chrome считает его полем логина для любого поля
+            пароля на экране (вход, удаление аккаунта…) и вписывает сюда сохранённую почту. autocomplete="off" он игнорирует. */}
+        <form role="search" className="index-search" autoComplete="off" onSubmit={e => e.preventDefault()}>
+          <input type="search" name="screen-filter" id="screen-filter" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+            data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
+            placeholder="Найти экран или /api/…" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Найти экран" />
+        </form>
         {GROUPS.map(g => {
           const items = visible.filter(s => s.group === g)
           if (!items.length) return null
