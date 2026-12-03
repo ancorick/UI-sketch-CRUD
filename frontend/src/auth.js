@@ -42,6 +42,8 @@ export function useAuthState(enabled) {
   }, [])
 
   const logout = useCallback(() => { setToken(null); setUser(null) }, [])
+  // Перечитать себя после правки профиля или подтверждения почты
+  const refresh = useCallback(() => api('GET', '/me').then(r => setUser(r.data)), [])
 
-  return { live: true, user, ready, apiUp, login, register, logout }
+  return { live: true, user, ready, apiUp, login, register, logout, refresh }
 }

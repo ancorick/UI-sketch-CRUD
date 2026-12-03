@@ -12,6 +12,9 @@ import { insertQuery, intParam, transition, updateQuery } from '../lib/sql.js'
 import { conflict, forbidden, notFound } from '../lib/http-errors.js'
 import { audit, USER_FIELDS } from '../lib/helpers.js'
 import { requireAdmin } from '../middleware/auth.js'
+import { sendMail } from '../lib/mail.js'
+
+const ROLE_LABELS = { guest: 'Пользователь', student: 'Студент', teacher: 'Преподаватель', staff: 'Организатор', admin: 'Админ' }
 
 const router = Router()
 router.use(requireAdmin)
@@ -111,6 +114,11 @@ router.post('/:id/approve', async (req, res) => {
     { status: 'active', role: granted, status_reason: null, approved_by: req.user.id, approved_at: new Date() },
     { returning: USER_FIELDS, error: 'Подтвердить можно только аккаунт, который ждёт подтверждения' })
   await audit(req.user.id, 'user.approve', 'user', id, { requested: rows[0].requested_role, granted })
+  await sendMail({
+    to: user.email, kind: 'account', subject: 'Аккаунт подтверждён',
+    body: `Привет, ${user.first_name}! Администратор подтвердил аккаунт. Ваша роль: «${ROLE_LABELS[granted]}».`,
+    link: '#/login', linkLabel: 'Войти',
+  })
   res.json(user)
 })
 
@@ -122,6 +130,10 @@ router.post('/:id/reject', async (req, res) => {
     { status: 'rejected', status_reason: reason || null },
     { returning: USER_FIELDS, error: 'Отклонить можно только аккаунт, который ждёт подтверждения' })
   await audit(req.user.id, 'user.reject', 'user', id, { reason })
+  await sendMail({
+    to: user.email, kind: 'account', subject: 'Заявка на аккаунт отклонена',
+    body: `Привет, ${user.first_name}! Администратор отклонил заявку.${reason ? '\nПричина: ' + reason : ''}\nБилеты на ивенты можно брать и без аккаунта.`,
+  })
   res.json(user)
 })
 

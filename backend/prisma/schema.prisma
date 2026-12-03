@@ -1,0 +1,289 @@
+datasource db {
+  provider = "postgresql"
+}
+
+model audit_log {
+  id         BigInt   @id @default(autoincrement())
+  actor_id   Int?
+  action     String   @db.VarChar(60)
+  entity     String   @db.VarChar(30)
+  entity_id  Int?
+  details    Json     @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  users      users?   @relation(fields: [actor_id], references: [id], onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)], map: "audit_log_created_idx")
+}
+
+model checklist_items {
+  id           Int        @id @default(autoincrement())
+  checklist_id Int
+  text         String     @db.VarChar(200)
+  done         Boolean    @default(false)
+  position     Int        @default(0)
+  created_at   DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime   @default(now()) @db.Timestamptz(6)
+  checklists   checklists @relation(fields: [checklist_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([checklist_id, position], map: "checklist_items_list_idx")
+}
+
+model checklists {
+  id              Int               @id @default(autoincrement())
+  title           String            @db.VarChar(100)
+  description     String            @default("")
+  created_by      Int?
+  created_at      DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime          @default(now()) @db.Timestamptz(6)
+  checklist_items checklist_items[]
+  users           users?            @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model email_templates {
+  key        String   @id @db.VarChar(20)
+  subject    String   @db.VarChar(200)
+  body       String
+  updated_by Int?
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  users      users?   @relation(fields: [updated_by], references: [id], onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model events {
+  id                              Int             @id @default(autoincrement())
+  kind                            event_kind      @default(event)
+  title                           String          @default("") @db.VarChar(140)
+  about                           String          @default("")
+  event_date                      DateTime?       @db.Date
+  event_time                      DateTime?       @db.Time(6)
+  place                           String          @default("") @db.VarChar(200)
+  is_online                       Boolean         @default(false)
+  price                           Int             @default(0)
+  capacity                        Int
+  students_only                   Boolean         @default(false)
+  tags                            String[]        @default([])
+  cover_url                       String?
+  ask_phone                       Boolean         @default(false)
+  ask_source                      Boolean         @default(false)
+  status                          event_status    @default(draft)
+  review_note                     String?
+  cancel_reason                   String?
+  created_by                      Int?
+  approved_by                     Int?
+  published_at                    DateTime?       @db.Timestamptz(6)
+  created_at                      DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at                      DateTime        @default(now()) @db.Timestamptz(6)
+  users_events_approved_byTousers users?          @relation("events_approved_byTousers", fields: [approved_by], references: [id], onUpdate: NoAction)
+  users_events_created_byTousers  users?          @relation("events_created_byTousers", fields: [created_by], references: [id], onUpdate: NoAction)
+  posts                           posts[]
+  registrations                   registrations[]
+
+  @@index([created_by])
+  @@index([status, event_date], map: "events_status_date_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model feedback {
+  id              Int           @id @default(autoincrement())
+  registration_id Int           @unique
+  rating          Int           @db.SmallInt
+  text            String        @default("")
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime      @default(now()) @db.Timestamptz(6)
+  registrations   registrations @relation(fields: [registration_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model post_likes {
+  post_id    Int
+  user_id    Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  posts      posts    @relation(fields: [post_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([post_id, user_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model posts {
+  id                             Int          @id @default(autoincrement())
+  author_id                      Int?
+  author_name                    String       @db.VarChar(100)
+  author_title                   String       @default("") @db.VarChar(100)
+  type                           post_type    @default(announcement)
+  text                           String
+  event_id                       Int?
+  students_only                  Boolean      @default(false)
+  pinned                         Boolean      @default(false)
+  status                         post_status  @default(pending)
+  review_note                    String?
+  approved_by                    Int?
+  approved_at                    DateTime?    @db.Timestamptz(6)
+  published_at                   DateTime?    @db.Timestamptz(6)
+  created_at                     DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at                     DateTime     @default(now()) @db.Timestamptz(6)
+  post_likes                     post_likes[]
+  users_posts_approved_byTousers users?       @relation("posts_approved_byTousers", fields: [approved_by], references: [id], onUpdate: NoAction)
+  users_posts_author_idTousers   users?       @relation("posts_author_idTousers", fields: [author_id], references: [id], onUpdate: NoAction)
+  events                         events?      @relation(fields: [event_id], references: [id], onUpdate: NoAction)
+
+  @@index([status, pinned, published_at], map: "posts_status_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model registrations {
+  id                                       Int                 @id @default(autoincrement())
+  code                                     String              @unique @default(dbgenerated("('EH-'::text || upper(substr(md5((random())::text), 1, 8)))")) @db.VarChar(20)
+  event_id                                 Int
+  user_id                                  Int?
+  first_name                               String              @db.VarChar(60)
+  last_name                                String              @db.VarChar(60)
+  email                                    String              @db.VarChar(254)
+  phone                                    String?             @db.VarChar(30)
+  source                                   String?             @db.VarChar(200)
+  status                                   registration_status @default(active)
+  checked_in_at                            DateTime?           @db.Timestamptz(6)
+  checked_in_by                            Int?
+  crm_sent_at                              DateTime?           @db.Timestamptz(6)
+  created_at                               DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at                               DateTime            @default(now()) @db.Timestamptz(6)
+  feedback                                 feedback?
+  users_registrations_checked_in_byTousers users?              @relation("registrations_checked_in_byTousers", fields: [checked_in_by], references: [id], onUpdate: NoAction)
+  events                                   events              @relation(fields: [event_id], references: [id], onUpdate: NoAction)
+  users_registrations_user_idTousers       users?              @relation("registrations_user_idTousers", fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@unique([event_id, email])
+  @@index([email])
+  @@index([event_id], map: "registrations_event_idx")
+  @@index([user_id], map: "registrations_user_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model settings {
+  id                         Int      @id @default(1)
+  brand                      String   @default("PICSART ACADEMY") @db.VarChar(60)
+  student_domains            String[] @default(["student.am"])
+  default_capacity           Int      @default(50)
+  guest_registration_enabled Boolean  @default(true)
+  require_account_approval   Boolean  @default(true)
+  require_post_approval      Boolean  @default(true)
+  require_event_approval     Boolean  @default(true)
+  updated_by                 Int?
+  updated_at                 DateTime @default(now()) @db.Timestamptz(6)
+  users                      users?   @relation(fields: [updated_by], references: [id], onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  id                                               Int               @id @default(autoincrement())
+  first_name                                       String            @db.VarChar(60)
+  last_name                                        String            @db.VarChar(60)
+  email                                            String            @unique @db.VarChar(254)
+  password_hash                                    String
+  phone                                            String?           @db.VarChar(30)
+  role                                             user_role         @default(guest)
+  requested_role                                   user_role?
+  status                                           user_status       @default(active)
+  status_reason                                    String?
+  approved_by                                      Int?
+  approved_at                                      DateTime?         @db.Timestamptz(6)
+  last_login_at                                    DateTime?         @db.Timestamptz(6)
+  deleted_at                                       DateTime?         @db.Timestamptz(6)
+  created_at                                       DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at                                       DateTime          @default(now()) @db.Timestamptz(6)
+  email_verified_at                                DateTime?         @db.Timestamptz(6)
+  audit_log                                        audit_log[]
+  auth_tokens                                      auth_tokens[]
+  checklists                                       checklists[]
+  email_templates                                  email_templates[]
+  events_events_approved_byTousers                 events[]          @relation("events_approved_byTousers")
+  events_events_created_byTousers                  events[]          @relation("events_created_byTousers")
+  post_likes                                       post_likes[]
+  posts_posts_approved_byTousers                   posts[]           @relation("posts_approved_byTousers")
+  posts_posts_author_idTousers                     posts[]           @relation("posts_author_idTousers")
+  registrations_registrations_checked_in_byTousers registrations[]   @relation("registrations_checked_in_byTousers")
+  registrations_registrations_user_idTousers       registrations[]   @relation("registrations_user_idTousers")
+  settings                                         settings[]
+  users                                            users?            @relation("usersTousers", fields: [approved_by], references: [id], onUpdate: NoAction)
+  other_users                                      users[]           @relation("usersTousers")
+
+  @@index([status])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model auth_tokens {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  kind       String    @db.VarChar(10)
+  token_hash String    @unique @db.Char(64)
+  expires_at DateTime  @db.Timestamptz(6)
+  used_at    DateTime? @db.Timestamptz(6)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, kind], map: "auth_tokens_user_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model mail_outbox {
+  id         Int      @id @default(autoincrement())
+  to_email   String   @db.VarChar(254)
+  kind       String   @db.VarChar(20)
+  subject    String   @db.VarChar(200)
+  body       String
+  link       String?
+  link_label String?  @db.VarChar(60)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([to_email, id(sort: Desc)], map: "mail_outbox_to_idx")
+}
+
+enum event_kind {
+  event
+  lesson
+  consultation
+}
+
+enum event_status {
+  draft
+  pending
+  published
+  cancelled
+  done
+}
+
+enum post_status {
+  pending
+  published
+  rejected
+  hidden
+}
+
+enum post_type {
+  announcement
+  results
+  story
+  notice
+  tip
+}
+
+enum registration_status {
+  active
+  cancelled
+}
+
+enum user_role {
+  guest
+  student
+  teacher
+  staff
+  admin
+}
+
+enum user_status {
+  pending
+  active
+  blocked
+  rejected
+  deleted
+}

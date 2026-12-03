@@ -7,6 +7,7 @@ import { validate } from '../lib/validate.js'
 import { notFound } from '../lib/http-errors.js'
 import { audit } from '../lib/helpers.js'
 import { requireStaff } from '../middleware/auth.js'
+import { renderTemplate, sendMail } from '../lib/mail.js'
 
 const router = Router()
 router.use(requireStaff)
@@ -15,11 +16,6 @@ const KEYS = ['confirm', 'remind', 'after']
 const keyParam = key => {
   if (!KEYS.includes(key)) throw notFound('Такого письма нет. Есть: ' + KEYS.join(', '))
   return key
-}
-
-// Подстановка переменных: «Привет, {name}!» → «Привет, Анна!»
-export function renderTemplate(text, vars) {
-  return text.replace(/\{(\w+)\}/g, (match, name) => vars[name] ?? match)
 }
 
 // R — GET /api/email-templates
@@ -46,16 +42,16 @@ router.put('/:key', async (req, res) => {
   res.json(rows[0])
 })
 
-// POST /api/email-templates/:key/test — «отправить тест себе» (демо: возвращаем, как выглядело бы письмо)
+// POST /api/email-templates/:key/test — «отправить тест себе»: письмо приходит в демо-почту на сайте
 router.post('/:key/test', async (req, res) => {
   const { rows } = await query('SELECT * FROM email_templates WHERE key = $1', [keyParam(req.params.key)])
   const vars = { name: req.user.first_name, event: 'Как попасть в IT без диплома', date: '12 дек · 18:00', place: 'Ереван, Tumo Center' }
-  res.json({
-    to: req.user.email,
-    subject: renderTemplate(rows[0].subject, vars),
+  const mail = await sendMail({
+    to: req.user.email, kind: 'test',
+    subject: '[Тест] ' + renderTemplate(rows[0].subject, vars),
     body: renderTemplate(rows[0].body, vars),
-    message: 'Демо: реальной отправки нет, вот как выглядело бы письмо',
   })
+  res.json({ ...mail, to: mail.to_email, message: `Тест отправлен в демо-почту: ${mail.to_email}` })
 })
 
 export default router

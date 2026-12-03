@@ -9,6 +9,7 @@ import { updateQuery } from '../lib/sql.js'
 import { badRequest, conflict } from '../lib/http-errors.js'
 import { audit, USER_FIELDS } from '../lib/helpers.js'
 import { requireAuth } from '../middleware/auth.js'
+import { sendVerifyMail } from './auth.routes.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -63,6 +64,14 @@ router.delete('/', async (req, res) => {
   )
   await audit(req.user.id, 'user.delete_self', 'user', req.user.id)
   res.status(204).end()
+})
+
+// POST /api/me/verify-email — отправить письмо «подтвердите почту» ещё раз
+router.post('/verify-email', async (req, res) => {
+  const { rows } = await query('SELECT id, first_name, email, email_verified_at FROM users WHERE id = $1', [req.user.id])
+  if (rows[0].email_verified_at) throw conflict('Почта уже подтверждена')
+  await sendVerifyMail(rows[0])
+  res.json({ message: `Письмо отправлено на ${rows[0].email}. Откройте «Почту (демо)»` })
 })
 
 // R — GET /api/me/tickets — мои билеты (по аккаунту или по почте)

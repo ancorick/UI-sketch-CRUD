@@ -10,7 +10,7 @@
 
 -- ---------- 0. Очистка (чтобы скрипт можно было запускать много раз) ----------
 DROP TABLE IF EXISTS
-  audit_log, checklist_items, checklists, email_templates,
+  mail_outbox, auth_tokens, audit_log, checklist_items, checklists, email_templates,
   post_likes, posts, feedback, registrations, events, settings, users
 CASCADE;
 DROP TYPE IF EXISTS user_role, user_status, event_status, event_kind, registration_status, post_status, post_type CASCADE;
@@ -85,6 +85,7 @@ CREATE TABLE users (
   approved_by    INT          REFERENCES users(id) ON DELETE SET NULL,
   approved_at    TIMESTAMPTZ,
   last_login_at  TIMESTAMPTZ,
+  email_verified_at TIMESTAMPTZ,                -- когда человек подтвердил почту по ссылке из письма (NULL = не подтвердил)
   deleted_at     TIMESTAMPTZ,
   created_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
   updated_at     TIMESTAMPTZ  NOT NULL DEFAULT now()
@@ -236,6 +237,31 @@ CREATE TABLE audit_log (
 );
 
 
+-- 2.11 Демо-почта: все письма, которые «отправил» сервер. Настоящей отправки нет —
+-- письма лежат здесь, а сайт показывает их на экране «Почта (демо)». Так работают Mailpit / MailHog при разработке.
+CREATE TABLE mail_outbox (
+  id          SERIAL        PRIMARY KEY,
+  to_email    VARCHAR(254)  NOT NULL,
+  kind        VARCHAR(20)   NOT NULL CHECK (kind IN ('ticket', 'remind', 'after', 'cancel', 'test', 'reset', 'verify', 'account')),
+  subject     VARCHAR(200)  NOT NULL,
+  body        TEXT          NOT NULL,
+  link        TEXT,                                   -- кнопка в письме: адрес экрана сайта, например #/ticket/EH-...
+  link_label  VARCHAR(60),
+  created_at  TIMESTAMPTZ   NOT NULL DEFAULT now()
+);
+
+-- 2.12 Одноразовые ссылки из писем: сброс пароля и подтверждение почты.
+-- Храним НЕ сам токен, а его SHA-256: даже утечка базы не даст войти по чужой ссылке.
+CREATE TABLE auth_tokens (
+  id          SERIAL        PRIMARY KEY,
+  user_id     INT           NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind        VARCHAR(10)   NOT NULL CHECK (kind IN ('reset', 'verify')),
+  token_hash  CHAR(64)      NOT NULL UNIQUE,
+  expires_at  TIMESTAMPTZ   NOT NULL,
+  used_at     TIMESTAMPTZ,                            -- ссылка одноразовая: после использования не работает
+  created_at  TIMESTAMPTZ   NOT NULL DEFAULT now()
+);
+
 -- ---------- 3. Триггер: updated_at обновляется сам при любом UPDATE ----------
 CREATE FUNCTION set_updated_at() RETURNS trigger AS $$
 BEGIN
@@ -265,3 +291,5 @@ CREATE INDEX registrations_email_idx   ON registrations (email);
 CREATE INDEX posts_status_idx          ON posts (status, pinned, published_at);
 CREATE INDEX checklist_items_list_idx  ON checklist_items (checklist_id, position);
 CREATE INDEX audit_log_created_idx     ON audit_log (created_at DESC);
+CREATE INDEX mail_outbox_to_idx        ON mail_outbox (to_email, id DESC);
+CREATE INDEX auth_tokens_user_idx      ON auth_tokens (user_id, kind);

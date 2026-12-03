@@ -44,4 +44,4 @@ export function audit(actorId, action, entity, entityId = null, details = {}) {
 
 // Поля пользователя, которые можно отдавать наружу (без password_hash!)
 export const USER_FIELDS = `id, first_name, last_name, email, phone, role, requested_role, status, status_reason,
-  approved_at, last_login_at, created_at, updated_at`
+  approved_at, last_login_at, email_verified_at, created_at, updated_at`

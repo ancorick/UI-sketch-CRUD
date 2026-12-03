@@ -17,6 +17,7 @@ import { insertQuery, intParam, transition, updateQuery } from '../lib/sql.js'
 import { badRequest, conflict, forbidden, notFound, unauthorized } from '../lib/http-errors.js'
 import { audit, canManageEvent, getSettings, roleByEmail, seesStudentEvents } from '../lib/helpers.js'
 import { requireAdmin, requireCreator, requireStaff } from '../middleware/auth.js'
+import { sendTicketMail } from '../lib/mail.js'
 
 const router = Router()
 
@@ -98,7 +99,8 @@ router.post('/events/:eventId/registrations', async (req, res) => {
 
   const { created, registration, event } = result
   if (created) await audit(user?.id, 'registration.create', 'registration', registration.id, { event_id: eventId })
-  // Здесь СИСТЕМА отправила бы письмо-билет (шаблон confirm): QR + время + адрес.
+  // Письмо-билет (шаблон confirm): QR + время + адрес. Если почта уже записана — то же письмо ещё раз.
+  await sendTicketMail(registration, event, { again: !created })
 
   // Уже записан: код билета НЕ показываем — иначе любой, кто знает чужую почту, получит чужой QR.
   // Билет «отправляется на почту ещё раз». Вошедшему владельцу показываем.

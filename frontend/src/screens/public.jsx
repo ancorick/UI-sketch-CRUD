@@ -5,11 +5,9 @@ import { go } from '../nav'
 import { eventById, events, fmtDate, fullName, isMine, LABELS, money, myTickets, posts, registrations, settings, viewer } from '../mock'
 import {
   Actions, Avatar, BackLink, Badge, Button, Chip, Empty, ErrorBox, FormErrors, ImageBox, KeyValue,
-  LinkButton, Modal, Note, PasswordInput, SearchInput, Section, Segmented, StatusBadge, Tabs, Toast,
+  LinkButton, Modal, Note, PasswordInput, Row, SearchInput, Section, Segmented, StatusBadge, Tabs, Toast,
 } from '../ui'
 import { EventCard, PostCard, StaffEventCard, TicketCard, TicketMail } from '../domain/Cards'
-import { useAuth } from '../auth'
-import { LiveLogin, LiveProfile, LiveSignup } from './live'
 import { FeedbackForm, LoginForm, PasswordForm, ProfileForm, RegistrationForm, SignupForm, TicketLookupForm } from '../domain/Forms'
 
 const published = events.filter(e => e.status === 'published')
@@ -176,7 +174,6 @@ export function RegisteredModal({ variant }) {
 
 // ---------- Вход ----------
 export function Login({ variant }) {
-  if (useAuth()?.live) return <LiveLogin />   // веб-версия: настоящий вход через API
   const error = {
     error: 'Неверная почта или пароль',
     pending: 'Аккаунт ждёт подтверждения администратора',
@@ -196,7 +193,6 @@ export function Login({ variant }) {
 
 // ---------- Создать аккаунт: C user ----------
 export function Signup({ variant }) {
-  if (useAuth()?.live) return <LiveSignup />  // веб-версия: настоящая регистрация (201 Created)
   if (variant === 'done-pending') {
     return (
       <Empty icon="⏳" title="Заявка на роль «Преподаватель» отправлена"
@@ -229,7 +225,7 @@ export function ForgotPassword({ variant }) {
     <>
       <BackLink to="login">Ко входу</BackLink>
       <h1 className="page">Восстановить пароль</h1>
-      <Note><b>Открытый вопрос:</b> в API этого маршрута пока нет. Нужны: письмо со ссылкой, токен сброса, срок действия.</Note>
+      <Note>Письмо со ссылкой приходит в «Почту (демо)». Ссылка одноразовая и живёт 1 час.</Note>
       {variant === 'sent'
         ? <Empty icon="✉" title="Письмо отправлено">Если такая почта есть, придёт ссылка для сброса.</Empty>
         : <><LoginFormEmailOnly /><Button onClick={() => go('forgot', 'sent')}>Отправить ссылку</Button></>}
@@ -340,7 +336,6 @@ export function FeedbackScreen({ variant }) {
 
 // ---------- Профиль: R / U / D user ----------
 export function Profile({ variant }) {
-  if (useAuth()?.live) return <LiveProfile /> // веб-версия: данные из GET /api/me
   if (variant === 'logged-out') {
     return (
       <>
@@ -408,6 +403,46 @@ export function DeleteAccount({ variant }) {
         <Button>Удалить навсегда</Button>
         <LinkButton onClick={() => go('profile')}>Отмена</LinkButton>
       </Modal>
+    </>
+  )
+}
+
+// ---------- Новый пароль по ссылке из письма: U users (POST /api/auth/reset) ----------
+export function ResetPassword({ variant }) {
+  return (
+    <>
+      <h1 className="page">Новый пароль</h1>
+      {variant === 'done' ? <Empty icon="✓" title="Пароль изменён">Войдите с новым паролем.</Empty>
+        : variant === 'expired' ? <Empty icon="⌛" title="Ссылка недействительна">Ссылка одноразовая и живёт 1 час. Запросите новую.</Empty>
+          : <><div className="field"><label htmlFor="np">Новый пароль</label><input id="np" type="password" /><span className="help">Минимум 6 символов</span></div><Button onClick={() => go('reset', 'done')}>Сохранить пароль</Button></>}
+    </>
+  )
+}
+
+// ---------- Подтверждение почты по ссылке: U users (POST /api/auth/verify-email) ----------
+export function VerifyEmail({ variant }) {
+  return (
+    <>
+      <h1 className="page">Подтверждение почты</h1>
+      {variant === 'expired' ? <Empty icon="⌛" title="Ссылка недействительна">Отправьте письмо ещё раз из профиля.</Empty>
+        : <Empty icon="✓" title="Почта подтверждена">david@mail.am подтверждена.</Empty>}
+    </>
+  )
+}
+
+// ---------- Почта (демо): письма, которые «отправил» сервер (GET /api/dev/mail) ----------
+const DEMO_MAILS = [
+  ['Твой билет — Открытый день: осень', 'Билет', 'david@mail.am'],
+  ['Подтвердите почту', 'Подтверждение почты', 'david@mail.am'],
+  ['Сброс пароля', 'Сброс пароля', 'anna@student.am'],
+]
+export function Mailbox({ variant }) {
+  return (
+    <>
+      <h1 className="page">Почта (демо)</h1>
+      <Note>Письма не уходят на настоящую почту: сервер кладёт их в таблицу <b>mail_outbox</b>, а сайт показывает их здесь. Инструмент разработки, как Mailpit.</Note>
+      {variant === 'empty' ? <Empty icon="✉" title="Писем нет">Запишитесь на ивент, зарегистрируйтесь или нажмите «Забыли пароль» — письмо появится здесь.</Empty>
+        : DEMO_MAILS.map(([subj, kind, to]) => <Row key={subj} title={subj} meta={to + ' · только что'} side={<Badge>{kind}</Badge>} />)}
     </>
   )
 }

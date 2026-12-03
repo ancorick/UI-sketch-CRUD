@@ -5,9 +5,10 @@ import screens from './en/screens'
 import notes from './en/notes'
 import data from './en/data'
 import server from './en/server'
+import live from './en/live'
 import { PATTERNS as P, NAMES as N, INITIALS as I } from './en/patterns'
 
-export const EN = { ...ui, ...screens, ...notes, ...data, ...server }
+export const EN = { ...ui, ...screens, ...notes, ...data, ...server, ...live }
 export const PATTERNS = P
 export const NAMES = N
 export const INITIALS = I

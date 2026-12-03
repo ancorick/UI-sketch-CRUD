@@ -353,3 +353,10 @@ table.table{width:100%;border-collapse:collapse;font-size:13px}
   .index{position:static;height:auto;max-height:45vh;border-right:0;border-bottom:var(--bd)}
 }
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- Живые экраны (веб-версия) ---------- */
+/* Текст-ссылка внутри строки списка: открыть карточку, письмо, чек-лист */
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+/* Проход: большой ответ «Пускаем» / «Стоп» */
+.door-result { margin: 14px 0 8px; padding: 22px; border: 2px solid currentColor; border-radius: 14px; text-align: center; font-size: 28px; font-weight: 800; }
+.door-result.bad { border-style: dashed; }

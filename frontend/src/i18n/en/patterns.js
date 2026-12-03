@@ -69,6 +69,27 @@ export const PATTERNS = [
   [/^Нарушено правило базы: (.+)$/, c => `Database rule violated: ${c}`],
   [/^· (.+)$/, x => `· ${x}`],
 
+  // ---------- демо-почта: письма сервера и ответы ----------
+  [/^Привет, (.+)! Нажмите кнопку ниже, чтобы подтвердить, что это ваша почта\. Ссылка действует 24 часа\.$/, n => `Hi, ${n}! Press the button below to confirm that this is your email. The link is valid for 24 hours.`],
+  [/^Привет, (.+)! Кто-то \(надеемся, вы\) попросил сбросить пароль\. Ссылка действует 1 час\.$/, n => `Hi, ${n}! Someone (hopefully you) asked to reset the password. The link is valid for 1 hour.`],
+  [/^Привет, (.+)! К сожалению, «(.+)» отменён\.$/, (n, e) => `Hi, ${n}! Unfortunately, “${e}” is cancelled.`],
+  [/^Привет, (.+)! Администратор подтвердил аккаунт\. Ваша роль: «(.+)»\.$/, (n, r) => `Hi, ${n}! An administrator approved the account. Your role: “${r}”.`],
+  [/^Привет, (.+)! Администратор отклонил заявку\.$/, n => `Hi, ${n}! An administrator rejected the request.`],
+  [/^Билет (\S+) больше не действует\.$/, c => `Ticket ${c} is no longer valid.`],
+  [/^Ивент отменён — (.+)$/, e => `Event cancelled — ${e}`],
+  [/^Почта (\S+@\S+) подтверждена$/, m => `Email ${m} confirmed`],
+  [/^Письмо отправлено на (\S+)\. Откройте «Почту \(демо\)»$/, m => `Email sent to ${m}. Open “Mail (demo)”`],
+  [/^Тест отправлен в демо-почту: (.+)$/, m => `Test sent to demo mail: ${m}`],
+  [/^\[Тест\] (.+)$/, s => `[Test] ${s}`],
+  [/^На (\S+@\S+) ушло письмо «Подтвердите почту»\.$/, m => `A “Confirm your email” email was sent to ${m}.`],
+  [/^Никого не нашли по запросу «(.+)»\.$/, q => `No one found for “${q}”.`],
+  [/^Роль (\S+@\S+)$/, m => `Role of ${m}`],
+  [/^Вы вошли как (.+)\. Раздел доступен: (.+)\.$/, (r, w) => `You are signed in as ${r}. This section is for: ${w}.`],
+  [/^(.+) · (\d{1,2} \S+)$/, (a, d) => `${a} · ${d}`],                                     // «Без названия · 5 мар»
+  [/^(.+) · дата не задана$/, a => `${a} · no date set`],
+  [/^(\S+@\S+) · только что$/, m => `${m} · just now`],
+  [/^· откуда: (.+)$/, s => `· source: ${s}`],
+
   // ---------- сообщения живых экранов ----------
   [/^Роль → «(.+)»$/, r => `Role → “${r}”`],
   [/^(.+) → роль «(.+)»$/, (n, r) => `${n} → role “${r}”`],

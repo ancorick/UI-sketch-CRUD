@@ -51,8 +51,10 @@ function pickVariant(screen, role, asked) {
 }
 
 // «Устройство» с продуктом: шапка, экран, меню. Общее для обоих режимов.
-function Product({ deviceRef, screen, variant, user, deviceClass, designOn, theme, reduced }) {
-  const Screen = screen.component
+// web — веб-версия: если у экрана есть живая версия (screen.live, данные из API) — показываем её,
+// а второй кусок адреса (#/event/12) передаём как param. В карте скетча — макет с тестовыми данными.
+function Product({ deviceRef, screen, variant, param, web, user, deviceClass, designOn, theme, reduced }) {
+  const Screen = web && screen.live ? screen.live : screen.component
   return (
     // data-design="v2" включает слой design-v2.css. Без атрибута — чистый серый скетч.
     <div ref={deviceRef} className={'device ' + deviceClass}
@@ -63,8 +65,8 @@ function Product({ deviceRef, screen, variant, user, deviceClass, designOn, them
         {screen.area !== 'none' && <AppHeader area={screen.area} user={user} />}
         <div className="screen">
           {/* key — чтобы при смене экрана срабатывала анимация «смены страницы» */}
-          <div key={screen.id + variant} className={'wrap w-' + (screen.width || 'mid')}>
-            <Screen variant={variant} />
+          <div key={screen.id + (web ? '' : variant)} className={'wrap w-' + (screen.width || 'mid')}>
+            <Screen variant={variant} param={param} />
           </div>
         </div>
         {screen.area !== 'none' && screen.nav && <BottomNav area={screen.area} current={screen.nav} />}
@@ -191,7 +193,7 @@ export default function App() {
     return (
       <AuthContext.Provider value={auth}>
       <DesignContext.Provider value={designValue}>
-        <Product deviceRef={deviceRef} screen={screen} variant={variant} user={user} deviceClass="web"
+        <Product deviceRef={deviceRef} screen={screen} variant={variant} param={route.variant} web user={user} deviceClass="web"
           designOn={designOn} theme={resolvedTheme} reduced={reduced} />
 
         {/* Панель инструментов поверх сайта. Это не часть продукта — поэтому всегда в стиле скетча. */}
@@ -230,13 +232,14 @@ export default function App() {
                 <div className="web-dock__net">
                   <div className="web-dock__title">СЕТЬ</div>
                   {net.slice(0, 5).map(n => (
-                    <div key={n.at + n.path} className={'net-row ' + (n.status >= 200 && n.status < 300 ? 'ok' : 'bad')}>
+                    <div key={n.id} className={'net-row ' + (n.status >= 200 && n.status < 300 ? 'ok' : 'bad')}>
                       <span className="mono">{n.method} {n.path}</span>
                       <b className="mono">{statusLine(n.status)}</b>
                     </div>
                   ))}
                 </div>
               )}
+              <button type="button" className="web-dock__link" onClick={() => go('mail', auth.user ? encodeURIComponent(auth.user.email) : undefined)}>✉ Почта (демо)</button>
               <button type="button" className="web-dock__back" onClick={() => setMode('sketch')}>← Карта скетча</button>
             </div>
           )}

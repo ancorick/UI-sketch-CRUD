@@ -249,3 +249,39 @@ Content-Type: application/json
 ### R — журнал действий
 GET {{api}}/admin/audit-log?limit=20
 Authorization: Bearer {{adminToken}}
+
+
+### ======================= ПИСЬМА: ДЕМО-ПОЧТА, СБРОС ПАРОЛЯ, ПОДТВЕРЖДЕНИЕ ПОЧТЫ =======================
+### Настоящей отправки нет: письма лежат в таблице mail_outbox. На сайте — экран «✉ Почта (демо)» (#/mail).
+
+### Забыли пароль — ответ всегда 200 и одинаковый, есть такая почта или нет
+POST {{api}}/auth/forgot
+Content-Type: application/json
+
+{ "email": "david@mail.am" }
+
+### Посмотреть письма Давида: в поле link будет #/reset/<токен>
+GET {{api}}/dev/mail?to=david@mail.am&limit=5
+
+### Новый пароль: вставь токен из link (часть после #/reset/). Второй раз тот же токен → 400
+POST {{api}}/auth/reset
+Content-Type: application/json
+
+{ "token": "ВСТАВЬ_ТОКЕН_ИЗ_ПИСЬМА", "password": "newpass1" }
+
+### Прислать письмо «Подтвердите почту» ещё раз (409, если уже подтверждена)
+POST {{api}}/me/verify-email
+Authorization: Bearer {{userToken}}
+
+### Подтвердить почту: токен из письма (link = #/verify/<токен>)
+POST {{api}}/auth/verify-email
+Content-Type: application/json
+
+{ "token": "ВСТАВЬ_ТОКЕН_ИЗ_ПИСЬМА" }
+
+### Напомнить всем с билетом (шаблон remind) — только опубликованный ивент
+POST {{api}}/events/1/remind
+Authorization: Bearer {{staffToken}}
+
+### Очистить демо-почту
+DELETE {{api}}/dev/mail

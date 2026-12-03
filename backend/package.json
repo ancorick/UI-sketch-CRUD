@@ -13,7 +13,11 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:reset": "node --env-file=.env db/reset.js",
-    "db:psql": "docker compose exec db psql -U postgres -d event_hub"
+    "db:psql": "docker compose exec db psql -U postgres -d event_hub",
+    "db:studio": "node --env-file=.env node_modules/prisma/build/index.js studio --port 5555 --browser none",
+    "db:pull": "node --env-file=.env node_modules/prisma/build/index.js db pull",
+    "test:build": "node tests/build-postman.mjs",
+    "test:api": "newman run tests/event-hub.postman_collection.json --color on"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -21,5 +25,9 @@
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3",
+    "prisma": "^7.10.1"
   }
 }

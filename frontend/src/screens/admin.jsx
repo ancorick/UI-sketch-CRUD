@@ -8,8 +8,6 @@ import {
 } from '../ui'
 import { StaffEventCard } from '../domain/Cards'
 import { AuditRow, FeedbackRow, ModerationRow, PostManageRow, RoleDecision, UserRow } from '../domain/Rows'
-import { useAuth } from '../auth'
-import { LiveModeration, LiveUsers } from './live'
 import { ReasonForm, SettingsForm, UserForm } from '../domain/Forms'
 
 const me = viewer.admin
@@ -45,7 +43,6 @@ export function AOverview({ variant }) {
 
 // ---------- Модерация: всё в статусе pending ----------
 export function AModeration({ variant }) {
-  if (useAuth()?.live) return <LiveModeration /> // веб-версия: живая очередь из базы
   const pendingUsers = users.filter(u => u.status === 'pending')
   const pendingPosts = posts.filter(p => p.status === 'pending')
   const pendingEvents = events.filter(e => e.status === 'pending')
@@ -82,7 +79,6 @@ export function AModeration({ variant }) {
 
 // ---------- Люди: R users ----------
 export function AUsers({ variant }) {
-  if (useAuth()?.live) return <LiveUsers /> // веб-версия: живой список из базы
   const filter = { pending: 'pending', blocked: 'blocked' }[variant]
   const list = variant === 'search-empty' ? [] : users.filter(u => !filter || u.status === filter)
   return (

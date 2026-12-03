@@ -18,6 +18,7 @@ import templatesRoutes from './routes/templates.routes.js'
 import checklistsRoutes from './routes/checklists.routes.js'
 import settingsRoutes from './routes/settings.routes.js'
 import adminRoutes from './routes/admin.routes.js'
+import mailRoutes from './routes/mail.routes.js'
 
 const app = express()
 
@@ -45,6 +46,7 @@ app.use('/api/email-templates', templatesRoutes) // шаблоны писем
 app.use('/api/checklists', checklistsRoutes)   // чек-листы
 app.use('/api/settings', settingsRoutes)       // настройки сайта
 app.use('/api/admin', adminRoutes)             // обзор, модерация, журнал
+app.use('/api/dev/mail', mailRoutes)           // демо-почта: письма показываются на сайте (только для разработки)
 
 // 5. Никакой маршрут не подошёл
 app.use((req, res) => res.status(404).json({ error: `Маршрут не найден: ${req.method} ${req.path}` }))

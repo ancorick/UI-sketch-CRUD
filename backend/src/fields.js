@@ -26,6 +26,19 @@ export const login = {                // POST /api/auth/login
   password: { type: 'password', required: true },
 }
 
+export const forgotPassword = {       // POST /api/auth/forgot
+  email: { type: 'email', required: true },
+}
+
+export const resetPassword = {        // POST /api/auth/reset — новый пароль по ссылке из письма
+  token: { type: 'string', required: true, max: 100 },
+  password: { type: 'password', required: true, min: 6, max: 100 },
+}
+
+export const emailToken = {           // POST /api/auth/verify-email — подтверждение почты по ссылке
+  token: { type: 'string', required: true, max: 100 },
+}
+
 export const profile = {              // PATCH /api/me — свой профиль (почту и роль менять нельзя)
   first_name: name,
   last_name: name,

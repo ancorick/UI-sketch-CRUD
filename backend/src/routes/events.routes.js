@@ -19,6 +19,14 @@ import { insertQuery, intParam, transition, updateQuery } from '../lib/sql.js'
 import { conflict, forbidden, notFound } from '../lib/http-errors.js'
 import { audit, canManageEvent, getSettings, isAdmin, isMine, isTeacher, seesStudentEvents } from '../lib/helpers.js'
 import { requireAdmin, requireCreator } from '../middleware/auth.js'
+import { sendMail, sendTemplateToMany } from '../lib/mail.js'
+
+// Действующие билеты ивента (кому писать); onlyCame — только пришедшие
+async function ticketHolders(eventId, onlyCame = false) {
+  const { rows } = await query(
+    `SELECT * FROM registrations WHERE event_id = $1 AND status = 'active' ${onlyCame ? 'AND checked_in_at IS NOT NULL' : ''}`, [eventId])
+  return rows
+}
 
 const router = Router()
 
@@ -274,9 +282,16 @@ router.post('/:id/cancel', requireCreator, async (req, res) => {
   const updated = await transition('events', event.id, ['published', 'pending'],
     { status: 'cancelled', cancel_reason: reason || null },
     { error: 'Отменить можно только опубликованный ивент' })
-  // Здесь СИСТЕМА разослала бы письмо об отмене всем владельцам билетов.
-  await audit(req.user.id, 'event.cancel', 'event', event.id, { reason })
-  res.json(toManaged(updated, req.user))
+  // Письмо об отмене всем владельцам билетов (в демо-почту)
+  const holders = await ticketHolders(event.id)
+  for (const r of holders) {
+    await sendMail({
+      to: r.email, kind: 'cancel', subject: `Ивент отменён — ${event.title}`,
+      body: `Привет, ${r.first_name}! К сожалению, «${event.title}» отменён.${reason ? '\nПричина: ' + reason : ''}\nБилет ${r.code} больше не действует.`,
+    })
+  }
+  await audit(req.user.id, 'event.cancel', 'event', event.id, { reason, mailed: holders.length })
+  res.json({ ...toManaged(updated, req.user), mailed: holders.length, message: `Ивент отменён. Писем отправлено: ${holders.length}` })
 })
 
 // POST /api/events/:id/complete — отметить ивент прошедшим
@@ -284,9 +299,20 @@ router.post('/:id/complete', requireCreator, async (req, res) => {
   const event = await loadManaged(req)
   const updated = await transition('events', event.id, ['published'], { status: 'done' },
     { error: 'Завершить можно только опубликованный ивент' })
-  // Здесь СИСТЕМА отправила бы письмо «после ивента» (шаблон after) пришедшим гостям.
-  await audit(req.user.id, 'event.complete', 'event', event.id)
-  res.json(toManaged(updated, req.user))
+  // Письмо «после ивента» (шаблон after) — только тем, кто пришёл. В нём ссылка на отзыв.
+  const mailed = await sendTemplateToMany('after', await ticketHolders(event.id, true), event)
+  await audit(req.user.id, 'event.complete', 'event', event.id, { mailed })
+  res.json({ ...toManaged(updated, req.user), mailed, message: `Ивент завершён. Писем «после ивента»: ${mailed}` })
+})
+
+// POST /api/events/:id/remind — разослать напоминание (шаблон remind) всем, у кого действующий билет.
+// В настоящем продукте это делал бы планировщик за сутки до ивента; пока — кнопка.
+router.post('/:id/remind', requireCreator, async (req, res) => {
+  const event = await loadManaged(req)
+  if (event.status !== 'published') throw conflict('Напоминать можно только об опубликованном ивенте')
+  const mailed = await sendTemplateToMany('remind', await ticketHolders(event.id), event)
+  await audit(req.user.id, 'event.remind', 'event', event.id, { mailed })
+  res.json({ mailed, message: mailed ? `Напоминание отправлено: ${mailed}` : 'Некому напоминать: билетов нет' })
 })
 
 // ===================== D — удаление =====================

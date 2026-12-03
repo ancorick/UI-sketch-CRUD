@@ -37,11 +37,12 @@ export function setToken(value) {
 // ---------- Журнал «Сеть» ----------
 const MAX_LOG = 8
 let netLog = []
+let seq = 0 // номер запроса — уникальный ключ строки журнала
 const listeners = new Set()
 export const getNetLog = () => netLog
 export function onNetLog(fn) { listeners.add(fn); return () => listeners.delete(fn) }
 function record(entry) {
-  netLog = [entry, ...netLog].slice(0, MAX_LOG)
+  netLog = [{ ...entry, id: ++seq }, ...netLog].slice(0, MAX_LOG)
   listeners.forEach(fn => fn(netLog))
 }
 
