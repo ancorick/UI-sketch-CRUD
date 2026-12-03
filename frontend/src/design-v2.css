@@ -337,6 +337,9 @@
 [data-design=v2] .search:hover { border-color: var(--color-text-muted); }
 [data-design=v2] .search:focus-within { border-color: transparent; outline: 2px solid var(--color-ring); box-shadow: var(--glow-aqua); }
 [data-design=v2] .search input { color: var(--color-text); font-size: var(--text-md); }
+/* Фокус показывает сама рамка поиска (.search:focus-within). Свой контур у поля внутри не нужен:
+   иначе общий :focus-visible рисует второй, прямоугольный контур внутри скруглённой рамки. */
+[data-design=v2] .search input:focus-visible { outline: none; }
 [data-design=v2] .search input::placeholder { color: var(--color-text-subtle); }
 
 /* Главный поиск страницы: радужная рамка + размытое свечение, бегут по кругу (3 с) */
